@@ -20,9 +20,9 @@ let currentUtterance = null;
 const states = {
     idle: {
         colors: {
-            color1: 0x667eea,  // Soft purple
-            color2: 0x764ba2,  // Medium purple
-            color3: 0x9b59b6   // Light purple
+            color1: 0xAAAAAD,  // Soft gray
+            color2: 0x909093,  // Medium gray
+            color3: 0x78787C   // Light gray
         },
         audioLevel: 0.15,
         audioFrequency: 0.2,
@@ -34,9 +34,9 @@ const states = {
     },
     listening: {
         colors: {
-            color1: 0x667eea,  // Purple
-            color2: 0x4facfe,  // Cyan blue
-            color3: 0x00f2fe   // Bright cyan
+            color1: 0x5B67E8,  // Soft purple
+            color2: 0x96A5F1,  // Medium purple
+            color3: 0xDFE4F6   // Light purple
         },
         audioLevel: 0.6,
         audioFrequency: 0.7,
@@ -51,9 +51,9 @@ const states = {
     },
     thinking: {
         colors: {
-            color1: 0x667eea,  // Purple
-            color2: 0xf093fb,  // Pink
-            color3: 0xfbc2eb   // Light pink
+            color1: 0x7686EC,  // Soft purple
+            color2: 0x5B67E8,  // Medium purple
+            color3: 0x434FCF   // Light purple
         },
         audioLevel: 0.45,
         audioFrequency: 0.5,
@@ -65,9 +65,9 @@ const states = {
     },
     speaking: {
         colors: {
-            color1: 0xf093fb,  // Pink
-            color2: 0x667eea,  // Purple
-            color3: 0x4facfe   // Cyan
+            color1: 0xFA7250,  // Orange
+            color2: 0xFF1893,  // Pink
+            color3: 0xA78AFF   // Purple
         },
         audioLevel: 0.8,
         audioFrequency: 0.9,
