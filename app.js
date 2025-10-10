@@ -16,32 +16,32 @@ let speakingAnalyser = null;
 let speakingDataArray = null;
 let currentUtterance = null;
 
-// State configurations
+// State configurations - Galaxy theme
 const states = {
     idle: {
         colors: {
-            color1: 0x667eea,  // Purple
-            color2: 0x764ba2,  // Deep purple
-            color3: 0x9333ea   // Violet
+            color1: 0x1a0f2e,  // Deep space purple
+            color2: 0x4a148c,  // Dark cosmic purple
+            color3: 0x6a1b9a   // Royal purple
         },
         audioLevel: 0.2,
         audioFrequency: 0.3,
-        rotationSpeed: { x: 0.001, y: 0.002 },
-        timeSpeed: 0.01,
+        rotationSpeed: { x: 0.0005, y: 0.001 },
+        timeSpeed: 0.008,
         pulsate: false,
-        glowIntensity: 0.7,
+        glowIntensity: 0.6,
         description: 'Calm and ready'
     },
     listening: {
         colors: {
-            color1: 0x4ade80,  // Green
-            color2: 0x16a34a,  // Dark green
-            color3: 0x86efac   // Light green
+            color1: 0x0d47a1,  // Deep blue
+            color2: 0x1976d2,  // Cosmic blue
+            color3: 0x42a5f5   // Bright blue
         },
         audioLevel: 0.6,
         audioFrequency: 0.7,
-        rotationSpeed: { x: 0.002, y: 0.004 },
-        timeSpeed: 0.015,
+        rotationSpeed: { x: 0.001, y: 0.003 },
+        timeSpeed: 0.012,
         pulsate: true,
         pulsateMode: 'audio-reactive',  // React to actual audio input
         pulsateMin: 0.02,
@@ -51,28 +51,28 @@ const states = {
     },
     thinking: {
         colors: {
-            color1: 0xfbbf24,  // Amber
-            color2: 0xf59e0b,  // Orange
-            color3: 0xfcd34d   // Yellow
+            color1: 0x311b92,  // Deep indigo
+            color2: 0x512da8,  // Purple
+            color3: 0x7e57c2   // Light purple
         },
         audioLevel: 0.5,
         audioFrequency: 0.5,
-        rotationSpeed: { x: 0.003, y: 0.003 },
-        timeSpeed: 0.02,
+        rotationSpeed: { x: 0.002, y: 0.002 },
+        timeSpeed: 0.015,
         pulsate: false,
         glowIntensity: 0.75,
         description: 'Processing...'
     },
     speaking: {
         colors: {
-            color1: 0xFA7250,  // Coral
-            color2: 0xFF1893,  // Hot pink glow
-            color3: 0xA78AFF   // Purple
+            color1: 0xd81b60,  // Cosmic pink
+            color2: 0x8e24aa,  // Deep magenta
+            color3: 0xab47bc   // Light magenta
         },
         audioLevel: 0.8,
         audioFrequency: 0.9,
-        rotationSpeed: { x: 0.004, y: 0.005 },
-        timeSpeed: 0.025,
+        rotationSpeed: { x: 0.003, y: 0.004 },
+        timeSpeed: 0.02,
         pulsate: true,
         pulsateMode: 'cadence',  // React to actual TTS audio
         pulsateMin: 0.05,
@@ -194,40 +194,148 @@ const fragmentShader = `
     uniform vec3 color3;
     uniform float glowIntensity;
     
+    // Noise function for galaxy patterns
+    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+    vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+    vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+    vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+    
+    float snoise(vec3 v) {
+        const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+        
+        vec3 i  = floor(v + dot(v, C.yyy));
+        vec3 x0 = v - i + dot(i, C.xxx);
+        
+        vec3 g = step(x0.yzx, x0.xyz);
+        vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy);
+        vec3 i2 = max(g.xyz, l.zxy);
+        
+        vec3 x1 = x0 - i1 + C.xxx;
+        vec3 x2 = x0 - i2 + C.yyy;
+        vec3 x3 = x0 - D.yyy;
+        
+        i = mod289(i);
+        vec4 p = permute(permute(permute(
+            i.z + vec4(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+        
+        float n_ = 0.142857142857;
+        vec3 ns = n_ * D.wyz - D.xzx;
+        
+        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+        
+        vec4 x_ = floor(j * ns.z);
+        vec4 y_ = floor(j - 7.0 * x_);
+        
+        vec4 x = x_ *ns.x + ns.yyyy;
+        vec4 y = y_ *ns.x + ns.yyyy;
+        vec4 h = 1.0 - abs(x) - abs(y);
+        
+        vec4 b0 = vec4(x.xy, y.xy);
+        vec4 b1 = vec4(x.zw, y.zw);
+        
+        vec4 s0 = floor(b0)*2.0 + 1.0;
+        vec4 s1 = floor(b1)*2.0 + 1.0;
+        vec4 sh = -step(h, vec4(0.0));
+        
+        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+        vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+        
+        vec3 p0 = vec3(a0.xy, h.x);
+        vec3 p1 = vec3(a0.zw, h.y);
+        vec3 p2 = vec3(a1.xy, h.z);
+        vec3 p3 = vec3(a1.zw, h.w);
+        
+        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+        p0 *= norm.x;
+        p1 *= norm.y;
+        p2 *= norm.z;
+        p3 *= norm.w;
+        
+        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+        m = m * m;
+        return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+    }
+    
+    // Hash function for stars
+    float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    
     void main() {
         // Fresnel effect for glowing edges
         vec3 viewDirection = normalize(cameraPosition - vPosition);
-        float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.5);
+        float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.0);
         
-        // Animated color gradient based on position and time
-        float colorMix1 = sin(vPosition.y * 2.0 + time * 0.5) * 0.5 + 0.5;
-        float colorMix2 = sin(vPosition.x * 2.0 + time * 0.3) * 0.5 + 0.5;
+        // Create swirling galaxy pattern
+        vec3 galaxyPos = vPosition * 2.5;
+        float swirl = atan(galaxyPos.y, galaxyPos.x) * 3.0;
+        float spiral = length(galaxyPos.xy) * 2.5 - time * 0.8;
         
-        // Audio reactive color mixing
-        vec3 baseColor = mix(color1, color2, colorMix1);
-        baseColor = mix(baseColor, color3, colorMix2 * audioFrequency);
+        // Multiple layers of nebula clouds
+        float nebula1 = snoise(galaxyPos * 0.8 + vec3(time * 0.2, time * 0.15, 0.0));
+        float nebula2 = snoise(galaxyPos * 1.5 + vec3(swirl * 0.3, spiral * 0.2, time * 0.3));
+        float nebula3 = snoise(galaxyPos * 2.2 + vec3(-time * 0.25, swirl * 0.4, spiral * 0.1));
         
-        // Balanced brightness with subtle glow
-        float brightness = 1.0 + audioLevel * 0.6 * glowIntensity;
+        // Combine nebula layers
+        float nebula = (nebula1 * 0.5 + nebula2 * 0.3 + nebula3 * 0.2);
+        nebula = smoothstep(-0.3, 0.8, nebula);
         
-        // Combine colors with fresnel glow (keep colors saturated)
-        vec3 finalColor = baseColor * brightness;
-        finalColor = mix(finalColor, color2 * 1.5 * glowIntensity, fresnel * (0.4 + audioLevel * 0.3));
+        // Create spiral arms
+        float spiralArm = sin(swirl + spiral) * 0.5 + 0.5;
+        spiralArm = pow(spiralArm, 2.0) * (0.7 + audioLevel * 0.3);
         
-        // Add inner glow with color2 for depth
-        float innerGlow = 1.0 - length(vUv - 0.5) * 2.0;
-        innerGlow = pow(max(innerGlow, 0.0), 2.0);
-        finalColor += color2 * innerGlow * 0.35 * glowIntensity * (1.0 + audioLevel * 0.5);
+        // Add cosmic dust
+        float dust = snoise(galaxyPos * 4.0 + time * 0.5) * 0.5 + 0.5;
+        dust = pow(dust, 3.0);
         
-        // Soft edge highlight with color2
-        float edgeGlow = pow(fresnel, 3.0);
-        finalColor += color2 * edgeGlow * glowIntensity * 0.75;
+        // Generate stars
+        vec3 starPos = floor(galaxyPos * 25.0);
+        float starRandom = hash(starPos);
+        float star = 0.0;
+        if (starRandom > 0.96) {
+            float starIntensity = (starRandom - 0.96) / 0.04;
+            float twinkle = sin(time * 3.0 + starRandom * 100.0) * 0.5 + 0.5;
+            star = starIntensity * twinkle * (0.5 + audioFrequency * 0.5);
+        }
         
-        // Add subtle ambient glow around the orb
-        float ambientGlow = pow(1.0 - fresnel, 2.0);
-        finalColor += baseColor * ambientGlow * 0.15 * glowIntensity;
+        // Color mixing based on nebula density
+        vec3 deepSpace = color1 * 0.3;
+        vec3 nebulaColor = mix(color1, color2, nebula);
+        nebulaColor = mix(nebulaColor, color3, spiralArm);
         
-        gl_FragColor = vec4(finalColor, 0.9 + fresnel * 0.1);
+        // Build final color
+        vec3 galaxyColor = mix(deepSpace, nebulaColor, nebula * (0.8 + audioLevel * 0.2));
+        galaxyColor += color3 * dust * 0.4 * glowIntensity;
+        galaxyColor += vec3(1.0, 0.9, 1.0) * star * 2.0;
+        
+        // Add bright core
+        float coreDistance = length(vPosition);
+        float core = 1.0 - smoothstep(0.0, 0.8, coreDistance);
+        core = pow(core, 3.0);
+        galaxyColor += color2 * core * 0.6 * glowIntensity * (1.0 + audioLevel * 0.4);
+        
+        // Edge glow effect
+        float edgeGlow = pow(fresnel, 1.5);
+        galaxyColor += color3 * edgeGlow * 0.5 * glowIntensity;
+        
+        // Outer atmosphere glow
+        float atmosphere = pow(fresnel, 0.8) * 0.4;
+        galaxyColor += color2 * atmosphere * glowIntensity;
+        
+        // Add subtle color shifting based on audio
+        galaxyColor += color3 * audioFrequency * 0.15 * glowIntensity;
+        
+        // Calculate alpha with depth
+        float alpha = 0.7 + nebula * 0.2 + star * 0.3;
+        alpha = mix(alpha, 0.9, fresnel * 0.5);
+        
+        gl_FragColor = vec4(galaxyColor, alpha);
     }
 `;
 
@@ -250,7 +358,7 @@ function init() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     
-    // Create the orb with custom shaders
+    // Create the galaxy orb with custom shaders
     const geometry = new THREE.SphereGeometry(1, 128, 128);
     const material = new THREE.ShaderMaterial({
         vertexShader,
@@ -259,9 +367,9 @@ function init() {
             time: { value: 0 },
             audioLevel: { value: 0 },
             audioFrequency: { value: 0 },
-            color1: { value: new THREE.Color(0x667eea) }, // Purple
-            color2: { value: new THREE.Color(0x764ba2) }, // Deep purple
-            color3: { value: new THREE.Color(0xf093fb) }, // Pink
+            color1: { value: new THREE.Color(0x1a0f2e) }, // Deep space purple
+            color2: { value: new THREE.Color(0x4a148c) }, // Dark cosmic purple
+            color3: { value: new THREE.Color(0x6a1b9a) }, // Royal purple
             glowIntensity: { value: 0.6 }
         },
         transparent: true,
@@ -271,12 +379,12 @@ function init() {
     orb = new THREE.Mesh(geometry, material);
     scene.add(orb);
     
-    // Ambient lighting - subtle glow
-    const ambientLight = new THREE.AmbientLight(0xFF1893, 0.3);
+    // Ambient lighting - cosmic glow
+    const ambientLight = new THREE.AmbientLight(0x6a1b9a, 0.4);
     scene.add(ambientLight);
     
-    // Point light for subtle illumination
-    const pointLight = new THREE.PointLight(0xFF1893, 0.6, 100);
+    // Point light for galactic illumination
+    const pointLight = new THREE.PointLight(0x8e24aa, 0.7, 100);
     pointLight.position.set(5, 5, 5);
     scene.add(pointLight);
     
