@@ -20,9 +20,9 @@ let currentUtterance = null;
 const states = {
     idle: {
         colors: {
-            color1: 0xAAAAAD,  // Soft gray
-            color2: 0x909093,  // Medium gray
-            color3: 0x78787C   // Light gray
+            color1: 0xACCAFC,  // Soft blue
+            color2: 0x78ABFF,  // Medium blue
+            color3: 0x488CFF   // Light blue
         },
         audioLevel: 0.15,
         audioFrequency: 0.2,
@@ -334,8 +334,7 @@ const fragmentShader = `
         finalColor *= (1.0 + audioFrequency * 0.4);
         
         // Smooth alpha with depth
-        float alpha = 0.85 + wavePattern * 0.1;
-        alpha = mix(alpha, 0.95, fresnel * 0.7);
+        float alpha = 0.6;
         
         gl_FragColor = vec4(finalColor, alpha);
     }
