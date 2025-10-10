@@ -16,68 +16,68 @@ let speakingAnalyser = null;
 let speakingDataArray = null;
 let currentUtterance = null;
 
-// State configurations - Galaxy theme
+// State configurations - Siri-inspired theme
 const states = {
     idle: {
         colors: {
-            color1: 0x1a0f2e,  // Deep space purple
-            color2: 0x4a148c,  // Dark cosmic purple
-            color3: 0x6a1b9a   // Royal purple
+            color1: 0x667eea,  // Soft purple
+            color2: 0x764ba2,  // Medium purple
+            color3: 0x9b59b6   // Light purple
         },
-        audioLevel: 0.2,
-        audioFrequency: 0.3,
-        rotationSpeed: { x: 0.0005, y: 0.001 },
-        timeSpeed: 0.008,
+        audioLevel: 0.15,
+        audioFrequency: 0.2,
+        rotationSpeed: { x: 0, y: 0 },
+        timeSpeed: 0.015,
         pulsate: false,
-        glowIntensity: 0.6,
+        glowIntensity: 0.7,
         description: 'Calm and ready'
     },
     listening: {
         colors: {
-            color1: 0x0d47a1,  // Deep blue
-            color2: 0x1976d2,  // Cosmic blue
-            color3: 0x42a5f5   // Bright blue
+            color1: 0x667eea,  // Purple
+            color2: 0x4facfe,  // Cyan blue
+            color3: 0x00f2fe   // Bright cyan
         },
         audioLevel: 0.6,
         audioFrequency: 0.7,
-        rotationSpeed: { x: 0.001, y: 0.003 },
-        timeSpeed: 0.012,
+        rotationSpeed: { x: 0, y: 0 },
+        timeSpeed: 0.025,
         pulsate: true,
         pulsateMode: 'audio-reactive',  // React to actual audio input
         pulsateMin: 0.02,
-        pulsateMax: 0.25,  // Increased range for more visible reaction
-        glowIntensity: 0.8,
+        pulsateMax: 0.25,
+        glowIntensity: 0.9,
         description: 'Actively listening'
     },
     thinking: {
         colors: {
-            color1: 0x311b92,  // Deep indigo
-            color2: 0x512da8,  // Purple
-            color3: 0x7e57c2   // Light purple
+            color1: 0x667eea,  // Purple
+            color2: 0xf093fb,  // Pink
+            color3: 0xfbc2eb   // Light pink
         },
-        audioLevel: 0.5,
+        audioLevel: 0.45,
         audioFrequency: 0.5,
-        rotationSpeed: { x: 0.002, y: 0.002 },
-        timeSpeed: 0.015,
+        rotationSpeed: { x: 0, y: 0 },
+        timeSpeed: 0.02,
         pulsate: false,
-        glowIntensity: 0.75,
+        glowIntensity: 0.85,
         description: 'Processing...'
     },
     speaking: {
         colors: {
-            color1: 0xd81b60,  // Cosmic pink
-            color2: 0x8e24aa,  // Deep magenta
-            color3: 0xab47bc   // Light magenta
+            color1: 0xf093fb,  // Pink
+            color2: 0x667eea,  // Purple
+            color3: 0x4facfe   // Cyan
         },
         audioLevel: 0.8,
         audioFrequency: 0.9,
-        rotationSpeed: { x: 0.003, y: 0.004 },
-        timeSpeed: 0.02,
+        rotationSpeed: { x: 0, y: 0 },
+        timeSpeed: 0.03,
         pulsate: true,
         pulsateMode: 'cadence',  // React to actual TTS audio
         pulsateMin: 0.05,
         pulsateMax: 0.22,
-        glowIntensity: 1.0,  // Increased for more glow
+        glowIntensity: 1.0,
         description: 'Speaking...'
     }
 };
@@ -162,19 +162,25 @@ const vertexShader = `
         vUv = uv;
         vNormal = normalize(normalMatrix * normal);
         
-        // Create very subtle organic displacement for nearly perfect sphere
+        // Create smooth, wave-like displacement (Siri style)
         vec3 pos = position;
-        float noise = snoise(pos * 0.8 + time * 0.3);
-        float noise2 = snoise(pos * 1.5 + time * 0.2 + vec3(100.0));
         
-        // Minimal displacement for more spherical appearance
-        float displacement = noise * 0.02 * (1.0 + audioLevel * 0.5);
-        displacement += noise2 * 0.015 * (1.0 + audioFrequency * 0.3);
+        // Flowing wave patterns with audio reactivity
+        float wave1 = sin(pos.y * 3.0 + time * 2.0) * cos(pos.x * 2.5 - time * 1.5);
+        float wave2 = sin(pos.x * 4.0 - time * 2.5) * cos(pos.z * 3.0 + time * 1.8);
+        float wave3 = sin(pos.z * 3.5 + time * 2.2) * cos(pos.y * 2.8 - time * 1.6);
         
-        // Very subtle pulsating effect based on audio
-        float pulse = sin(time * 2.0) * 0.01 * audioLevel;
+        // Subtle noise for organic feel
+        float noise = snoise(pos * 1.5 + time * 0.5) * 0.3;
         
-        pos = pos + normal * (displacement + pulse);
+        // Combine waves - very subtle for smooth appearance
+        float waveDisplacement = (wave1 + wave2 + wave3) * 0.012 + noise * 0.008;
+        waveDisplacement *= (0.5 + audioLevel * 1.5);
+        
+        // Audio-reactive ripples
+        float ripple = sin(length(pos.xy) * 8.0 - time * 4.0) * audioFrequency * 0.015;
+        
+        pos = pos + normal * (waveDisplacement + ripple);
         
         vPosition = pos;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -270,72 +276,68 @@ const fragmentShader = `
     void main() {
         // Fresnel effect for glowing edges
         vec3 viewDirection = normalize(cameraPosition - vPosition);
-        float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.0);
+        float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.5);
         
-        // Create swirling galaxy pattern
-        vec3 galaxyPos = vPosition * 2.5;
-        float swirl = atan(galaxyPos.y, galaxyPos.x) * 3.0;
-        float spiral = length(galaxyPos.xy) * 2.5 - time * 0.8;
+        // Create flowing wave patterns (Siri style)
+        vec3 wavePos = vPosition * 1.5;
         
-        // Multiple layers of nebula clouds
-        float nebula1 = snoise(galaxyPos * 0.8 + vec3(time * 0.2, time * 0.15, 0.0));
-        float nebula2 = snoise(galaxyPos * 1.5 + vec3(swirl * 0.3, spiral * 0.2, time * 0.3));
-        float nebula3 = snoise(galaxyPos * 2.2 + vec3(-time * 0.25, swirl * 0.4, spiral * 0.1));
+        // Multiple wave layers with different frequencies
+        float wave1 = sin(wavePos.y * 4.0 + time * 2.0) * cos(wavePos.x * 3.0 - time * 1.5);
+        float wave2 = sin(wavePos.x * 5.0 - time * 2.5) * cos(wavePos.z * 4.5 + time * 2.0);
+        float wave3 = sin(wavePos.z * 3.5 + time * 3.0) * cos(wavePos.y * 4.0 - time * 2.2);
+        float wave4 = sin(length(wavePos.xy) * 6.0 - time * 3.5) * 0.5;
         
-        // Combine nebula layers
-        float nebula = (nebula1 * 0.5 + nebula2 * 0.3 + nebula3 * 0.2);
-        nebula = smoothstep(-0.3, 0.8, nebula);
+        // Audio-reactive wave intensity
+        float wavePattern = (wave1 + wave2 + wave3 + wave4) * 0.25;
+        wavePattern = wavePattern * 0.5 + 0.5;
+        wavePattern = pow(wavePattern, 1.5) * (0.4 + audioLevel * 1.2);
         
-        // Create spiral arms
-        float spiralArm = sin(swirl + spiral) * 0.5 + 0.5;
-        spiralArm = pow(spiralArm, 2.0) * (0.7 + audioLevel * 0.3);
+        // Create flowing gradient streaks (more subtle, non-linear)
+        float streak1 = sin(wavePos.y * 3.0 + wavePos.x * 4.0 + time * 3.0) * 0.5 + 0.5;
+        float streak2 = sin(wavePos.x * 5.0 - wavePos.z * 3.5 - time * 2.5) * 0.5 + 0.5;
+        float streaks = (streak1 + streak2) * 0.5;
+        streaks = pow(streaks, 2.0) * audioFrequency * 0.5;
         
-        // Add cosmic dust
-        float dust = snoise(galaxyPos * 4.0 + time * 0.5) * 0.5 + 0.5;
-        dust = pow(dust, 3.0);
+        // Radial gradient from center
+        float centerDist = length(vPosition);
+        float radialGlow = 1.0 - smoothstep(0.0, 1.2, centerDist);
+        radialGlow = pow(radialGlow, 1.8);
         
-        // Generate stars
-        vec3 starPos = floor(galaxyPos * 25.0);
-        float starRandom = hash(starPos);
-        float star = 0.0;
-        if (starRandom > 0.96) {
-            float starIntensity = (starRandom - 0.96) / 0.04;
-            float twinkle = sin(time * 3.0 + starRandom * 100.0) * 0.5 + 0.5;
-            star = starIntensity * twinkle * (0.5 + audioFrequency * 0.5);
-        }
+        // Color mixing with smooth transitions
+        vec3 baseColor = mix(color1, color2, wavePattern);
+        baseColor = mix(baseColor, color3, streaks);
         
-        // Color mixing based on nebula density
-        vec3 deepSpace = color1 * 0.3;
-        vec3 nebulaColor = mix(color1, color2, nebula);
-        nebulaColor = mix(nebulaColor, color3, spiralArm);
+        // Add wave-based color shifts
+        float colorPhase = sin(time * 1.5 + wavePattern * 3.14159) * 0.5 + 0.5;
+        vec3 shiftedColor = mix(color2, color3, colorPhase);
+        baseColor = mix(baseColor, shiftedColor, wavePattern * 0.4);
         
-        // Build final color
-        vec3 galaxyColor = mix(deepSpace, nebulaColor, nebula * (0.8 + audioLevel * 0.2));
-        galaxyColor += color3 * dust * 0.4 * glowIntensity;
-        galaxyColor += vec3(1.0, 0.9, 1.0) * star * 2.0;
+        // Build final color with vibrant glow
+        vec3 finalColor = baseColor * (0.8 + wavePattern * 0.6) * glowIntensity;
         
-        // Add bright core
-        float coreDistance = length(vPosition);
-        float core = 1.0 - smoothstep(0.0, 0.8, coreDistance);
-        core = pow(core, 3.0);
-        galaxyColor += color2 * core * 0.6 * glowIntensity * (1.0 + audioLevel * 0.4);
+        // Add radial glow from center
+        finalColor += mix(color2, color3, 0.5) * radialGlow * 0.8 * glowIntensity * (1.0 + audioLevel * 0.5);
         
-        // Edge glow effect
-        float edgeGlow = pow(fresnel, 1.5);
-        galaxyColor += color3 * edgeGlow * 0.5 * glowIntensity;
+        // Strong edge glow (Siri signature)
+        float edgeGlow = pow(fresnel, 2.0);
+        finalColor += color3 * edgeGlow * 1.2 * glowIntensity;
         
-        // Outer atmosphere glow
-        float atmosphere = pow(fresnel, 0.8) * 0.4;
-        galaxyColor += color2 * atmosphere * glowIntensity;
+        // Soft outer bloom
+        float bloom = pow(fresnel, 1.0) * 0.6;
+        finalColor += mix(color1, color2, 0.5) * bloom * glowIntensity;
         
-        // Add subtle color shifting based on audio
-        galaxyColor += color3 * audioFrequency * 0.15 * glowIntensity;
+        // Audio-reactive brightness pulses
+        float pulse = sin(time * 4.0) * 0.5 + 0.5;
+        finalColor += color2 * pulse * audioLevel * 0.3 * glowIntensity;
         
-        // Calculate alpha with depth
-        float alpha = 0.7 + nebula * 0.2 + star * 0.3;
-        alpha = mix(alpha, 0.9, fresnel * 0.5);
+        // Add extra brightness for active states
+        finalColor *= (1.0 + audioFrequency * 0.4);
         
-        gl_FragColor = vec4(galaxyColor, alpha);
+        // Smooth alpha with depth
+        float alpha = 0.85 + wavePattern * 0.1;
+        alpha = mix(alpha, 0.95, fresnel * 0.7);
+        
+        gl_FragColor = vec4(finalColor, alpha);
     }
 `;
 
@@ -358,7 +360,7 @@ function init() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     
-    // Create the galaxy orb with custom shaders
+    // Create the Siri-inspired orb with custom shaders
     const geometry = new THREE.SphereGeometry(1, 128, 128);
     const material = new THREE.ShaderMaterial({
         vertexShader,
@@ -367,10 +369,10 @@ function init() {
             time: { value: 0 },
             audioLevel: { value: 0 },
             audioFrequency: { value: 0 },
-            color1: { value: new THREE.Color(0x1a0f2e) }, // Deep space purple
-            color2: { value: new THREE.Color(0x4a148c) }, // Dark cosmic purple
-            color3: { value: new THREE.Color(0x6a1b9a) }, // Royal purple
-            glowIntensity: { value: 0.6 }
+            color1: { value: new THREE.Color(0x667eea) }, // Soft purple
+            color2: { value: new THREE.Color(0x764ba2) }, // Medium purple
+            color3: { value: new THREE.Color(0x9b59b6) }, // Light purple
+            glowIntensity: { value: 0.7 }
         },
         transparent: true,
         side: THREE.DoubleSide
@@ -379,12 +381,12 @@ function init() {
     orb = new THREE.Mesh(geometry, material);
     scene.add(orb);
     
-    // Ambient lighting - cosmic glow
-    const ambientLight = new THREE.AmbientLight(0x6a1b9a, 0.4);
+    // Ambient lighting - soft glow
+    const ambientLight = new THREE.AmbientLight(0x9b59b6, 0.3);
     scene.add(ambientLight);
     
-    // Point light for galactic illumination
-    const pointLight = new THREE.PointLight(0x8e24aa, 0.7, 100);
+    // Point light for elegant illumination
+    const pointLight = new THREE.PointLight(0x667eea, 0.5, 100);
     pointLight.position.set(5, 5, 5);
     scene.add(pointLight);
     
@@ -758,8 +760,34 @@ document.querySelectorAll('.state-btn').forEach(btn => {
     });
 });
 
+// Theme Management
+function initTheme() {
+    // Check localStorage or default to dark theme
+    const savedTheme = localStorage.getItem('voiceOrb-theme') || 'dark';
+    setTheme(savedTheme);
+}
+
+function setTheme(theme) {
+    if (theme === 'light') {
+        document.body.setAttribute('data-theme', 'light');
+    } else {
+        document.body.removeAttribute('data-theme');
+    }
+    localStorage.setItem('voiceOrb-theme', theme);
+}
+
+function toggleTheme() {
+    const currentTheme = document.body.getAttribute('data-theme');
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+}
+
+// Theme toggle button
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+
 // Initialize when page loads
 window.addEventListener('DOMContentLoaded', () => {
+    initTheme(); // Initialize theme first
     init();
     setState('idle'); // Set initial state
 });
