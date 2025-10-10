@@ -41,7 +41,7 @@ const states = {
         audioLevel: 0.6,
         audioFrequency: 0.7,
         rotationSpeed: { x: 0, y: 0 },
-        timeSpeed: 0.025,
+        timeSpeed: 0.022,
         pulsate: true,
         pulsateMode: 'audio-reactive',  // React to actual audio input
         pulsateMin: 0.02,
@@ -72,7 +72,7 @@ const states = {
         audioLevel: 0.8,
         audioFrequency: 0.9,
         rotationSpeed: { x: 0, y: 0 },
-        timeSpeed: 0.03,
+        timeSpeed: 0.027,
         pulsate: true,
         pulsateMode: 'cadence',  // React to actual TTS audio
         pulsateMin: 0.05,
