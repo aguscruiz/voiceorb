@@ -43,13 +43,13 @@ const states = {
         audioFrequency: 0.2,
         timeSpeed: 0.015,
         pulsate: false,
-        chromaticAberration: 0.5,
+        chromaticAberration: 0.8,
         description: 'Calm and ready'
     },
     listening: {
         layers: [
             { 
-                color: 0x96A5F1,  // Soft blue
+                color: 0x7686EC,  // Soft blue
                 opacity: 0.28,
                 scale: 1.0,
                 rotationSpeed: { x: 0.002, y: 0.004, z: 0 }
