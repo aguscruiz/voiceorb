@@ -21,19 +21,19 @@ const states = {
     idle: {
         layers: [
             { 
-                color: 0xAAAAAD,  // Light gray
+                color: 0x5B67E8,  // Light purple
                 opacity: 0.25,
                 scale: 1.0,
                 rotationSpeed: { x: 0.001, y: 0.002, z: 0 }
             },
             { 
-                color: 0x78787C,  // Medium gray
+                color: 0x434FCF,  // Medium purple
                 opacity: 0.20,
                 scale: 0.85,
                 rotationSpeed: { x: -0.002, y: 0.003, z: 0.001 }
             },
             { 
-                color: 0x525256,  // Light gray
+                color: 0x3126B1,  // Light purple
                 opacity: 0.18,
                 scale: 0.70,
                 rotationSpeed: { x: 0.003, y: -0.002, z: -0.001 }
@@ -49,19 +49,19 @@ const states = {
     listening: {
         layers: [
             { 
-                color: 0x7686EC,  // Soft blue
+                color: 0x5B67E8,  // Soft blue
                 opacity: 0.28,
                 scale: 1.0,
                 rotationSpeed: { x: 0.002, y: 0.004, z: 0 }
             },
             { 
-                color: 0x5B67E8,  // Medium blue
+                color: 0x434FCF,  // Medium blue
                 opacity: 0.22,
                 scale: 0.85,
                 rotationSpeed: { x: -0.003, y: 0.005, z: 0.002 }
             },
             { 
-                color: 0x3A2ECD,  // Light blue
+                color: 0x3126B1,  // Light blue
                 opacity: 0.20,
                 scale: 0.70,
                 rotationSpeed: { x: 0.004, y: -0.003, z: -0.001 }
@@ -315,17 +315,17 @@ const fragmentShader = `
         
         // Blend in holographic rainbow effect, stronger at edges (fresnel)
         float holographicIntensity = fresnel * 0.6 + 0.2; // 0.2 to 0.8 range
-        color = mix(color, rainbow, holographicIntensity * 0.2);
+        color = mix(color, rainbow, holographicIntensity * 0.6);
         
         // Add edge emphasis where aberration is strongest
-        color += fresnel * chromaticAberration * 0.3;
+        color += fresnel * chromaticAberration * 0.15;
         
         // Add subtle brightness variation based on position
         float brightness = 1.0 + sin(vPosition.x * 3.0 + time) * 0.1;
         brightness += sin(vPosition.y * 2.5 - time * 0.8) * 0.1;
         
         // Add extra shimmer for holographic effect
-        float shimmer = sin(vPosition.x * 8.0 + vPosition.y * 6.0 + time * 2.0) * 0.15 + 0.85;
+        float shimmer = sin(vPosition.x * 8.0 + vPosition.y * 6.0 + time * 2.0) * 0.04 + 0.96;
         brightness *= shimmer;
         
         color *= brightness;
