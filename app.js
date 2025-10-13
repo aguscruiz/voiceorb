@@ -21,20 +21,20 @@ const states = {
     idle: {
         layers: [
             { 
-                color: 0x5B67E8,  // Light purple
-                opacity: 0.25,
+                color: 0x434FCF,  // Light purple
+                opacity: 0.2,
                 scale: 1.0,
                 rotationSpeed: { x: 0.001, y: 0.002, z: 0 }
             },
             { 
                 color: 0x434FCF,  // Medium purple
-                opacity: 0.20,
+                opacity: 0.2,
                 scale: 0.85,
                 rotationSpeed: { x: -0.002, y: 0.003, z: 0.001 }
             },
             { 
-                color: 0x3126B1,  // Light purple
-                opacity: 0.18,
+                color: 0x434FCF,  // Light purple
+                opacity: 0.4,
                 scale: 0.70,
                 rotationSpeed: { x: 0.003, y: -0.002, z: -0.001 }
             }
@@ -49,20 +49,20 @@ const states = {
     listening: {
         layers: [
             { 
-                color: 0x5B67E8,  // Soft blue
-                opacity: 0.28,
+                color: 0x434FCF,  // Soft blue
+                opacity: 0.2,
                 scale: 1.0,
                 rotationSpeed: { x: 0.002, y: 0.004, z: 0 }
             },
             { 
                 color: 0x434FCF,  // Medium blue
-                opacity: 0.22,
+                opacity: 0.2,
                 scale: 0.85,
                 rotationSpeed: { x: -0.003, y: 0.005, z: 0.002 }
             },
             { 
-                color: 0x3126B1,  // Light blue
-                opacity: 0.20,
+                color: 0x434FCF,  // Light blue
+                opacity: 0.4,
                 scale: 0.70,
                 rotationSpeed: { x: 0.004, y: -0.003, z: -0.001 }
             }
@@ -80,20 +80,20 @@ const states = {
     thinking: {
         layers: [
             { 
-                color: 0xF45202,  // Soft orange
-                opacity: 0.26,
+                color: 0xFF5601,  // Soft orange
+                opacity: 0.2,
                 scale: 0.85,
                 rotationSpeed: { x: 0.003, y: 0.003, z: 0 }
             },
             { 
-                color: 0xCD4400,  // Medium orange
-                opacity: 0.21,
+                color: 0xFF5601,  // Medium orange
+                opacity: 0.2,
                 scale: 0.72,
                 rotationSpeed: { x: -0.004, y: 0.004, z: 0.002 }
             },
             { 
-                color: 0xA33400,  // Light orange-brown
-                opacity: 0.19,
+                color: 0xFF5601,  // Light orange-brown
+                opacity: 0.4,
                 scale: 0.60,
                 rotationSpeed: { x: 0.005, y: -0.004, z: -0.002 }
             }
@@ -111,20 +111,20 @@ const states = {
     speaking: {
         layers: [
             { 
-                color: 0xFF75AC,  // Soft pink
-                opacity: 0.30,
+                color: 0xFF1893,  // Soft pink
+                opacity: 0.2,
                 scale: 1.0,
                 rotationSpeed: { x: 0.004, y: 0.005, z: 0 }
             },
             { 
-                color: 0xf5576c,  // Medium pink-red
-                opacity: 0.24,
+                color: 0xFF1893,  // Medium pink-red
+                opacity: 0.2,
                 scale: 0.85,
                 rotationSpeed: { x: -0.005, y: 0.006, z: 0.003 }
             },
             { 
                 color: 0xFF1893,  // Bright pink
-                opacity: 0.22,
+                opacity: 0.4,
                 scale: 0.70,
                 rotationSpeed: { x: 0.006, y: -0.005, z: -0.002 }
             }
