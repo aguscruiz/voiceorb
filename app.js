@@ -232,9 +232,12 @@ const vertexShader = `
         float noise1 = snoise(pos * 1.2 + time * 0.3 + layerOffset);
         float noise2 = snoise(pos * 2.0 - time * 0.2 + layerOffset * 0.5);
         
-        // Combine distortions - reduced intensity
-        float distortion = (wave1 + wave2 + wave3) * 0.002;
-        distortion += (noise1 * 0.008 + noise2 * 0.002);
+        // Combine distortions with progressive intensity per layer
+        // Inner layers (higher layerOffset) get more distortion
+        float layerDistortionFactor = 1.0 + (layerOffset * 0.4);
+        
+        float distortion = (wave1 + wave2 + wave3) * 0.002 * layerDistortionFactor;
+        distortion += (noise1 * 0.008 + noise2 * 0.002) * layerDistortionFactor;
         
         // Audio reactivity
         distortion *= (0.3 + audioLevel * 0.6);
