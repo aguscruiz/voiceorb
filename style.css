@@ -6,9 +6,7 @@
 
 :root {
     /* Dark theme (default) */
-    --bg-gradient-start: #0f0f23;
-    --bg-gradient-mid: #1a1a2e;
-    --bg-gradient-end: #0f1419;
+    background-color: #1c1c1c;
     --text-primary: rgba(255, 255, 255, 0.9);
     --text-secondary: rgba(255, 255, 255, 0.7);
     --control-bg: rgba(255, 255, 255, 0.1);
@@ -23,9 +21,7 @@
 
 body[data-theme="light"] {
     /* Light theme */
-    --bg-gradient-start: #e8f0ff;
-    --bg-gradient-mid: #f5f8ff;
-    --bg-gradient-end: #eef2ff;
+    background-color: #ffffff;
     --text-primary: rgba(0, 0, 0, 0.9);
     --text-secondary: rgba(0, 0, 0, 0.7);
     --control-bg: rgba(0, 0, 0, 0.08);

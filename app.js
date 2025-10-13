@@ -1,5 +1,5 @@
 // Three.js scene setup
-let scene, camera, renderer, orb, audioContext, analyser, microphone, dataArray;
+let scene, camera, renderer, orbLayers = [], audioContext, analyser, microphone, dataArray;
 let isActive = false;
 let currentState = 'idle';
 let manualOverride = true;
@@ -16,73 +16,125 @@ let speakingAnalyser = null;
 let speakingDataArray = null;
 let currentUtterance = null;
 
-// State configurations - Siri-inspired theme
+// State configurations - Layered sphere theme with colors that work in light/dark mode
 const states = {
     idle: {
-        colors: {
-            color1: 0xACCAFC,  // Soft blue
-            color2: 0x78ABFF,  // Medium blue
-            color3: 0x488CFF   // Light blue
-        },
+        layers: [
+            { 
+                color: 0x667eea,  // Soft purple
+                opacity: 0.25,
+                scale: 1.0,
+                rotationSpeed: { x: 0.001, y: 0.002, z: 0 }
+            },
+            { 
+                color: 0x764ba2,  // Medium purple
+                opacity: 0.20,
+                scale: 0.85,
+                rotationSpeed: { x: -0.002, y: 0.003, z: 0.001 }
+            },
+            { 
+                color: 0x5B67E8,  // Light blue-purple
+                opacity: 0.18,
+                scale: 0.70,
+                rotationSpeed: { x: 0.003, y: -0.002, z: -0.001 }
+            }
+        ],
         audioLevel: 0.15,
         audioFrequency: 0.2,
-        rotationSpeed: { x: 0, y: 0 },
         timeSpeed: 0.015,
         pulsate: false,
-        glowIntensity: 0.7,
         description: 'Calm and ready'
     },
     listening: {
-        colors: {
-            color1: 0x5B67E8,  // Soft purple
-            color2: 0x96A5F1,  // Medium purple
-            color3: 0xDFE4F6   // Light purple
-        },
+        layers: [
+            { 
+                color: 0x4ade80,  // Soft green
+                opacity: 0.28,
+                scale: 1.0,
+                rotationSpeed: { x: 0.002, y: 0.004, z: 0 }
+            },
+            { 
+                color: 0x16a34a,  // Medium green
+                opacity: 0.22,
+                scale: 0.85,
+                rotationSpeed: { x: -0.003, y: 0.005, z: 0.002 }
+            },
+            { 
+                color: 0x22c55e,  // Light green
+                opacity: 0.20,
+                scale: 0.70,
+                rotationSpeed: { x: 0.004, y: -0.003, z: -0.001 }
+            }
+        ],
         audioLevel: 0.6,
         audioFrequency: 0.7,
-        rotationSpeed: { x: 0, y: 0 },
         timeSpeed: 0.022,
         pulsate: true,
-        pulsateMode: 'audio-reactive',  // React to actual audio input
+        pulsateMode: 'audio-reactive',
         pulsateMin: 0.02,
         pulsateMax: 0.25,
-        glowIntensity: 0.9,
         description: 'Actively listening'
     },
     thinking: {
-        colors: {
-            color1: 0x7686EC,  // Soft purple
-            color2: 0x5B67E8,  // Medium purple
-            color3: 0x434FCF   // Light purple
-        },
+        layers: [
+            { 
+                color: 0xfbbf24,  // Soft amber
+                opacity: 0.26,
+                scale: 1.0,
+                rotationSpeed: { x: 0.003, y: 0.003, z: 0 }
+            },
+            { 
+                color: 0xf59e0b,  // Medium orange
+                opacity: 0.21,
+                scale: 0.85,
+                rotationSpeed: { x: -0.004, y: 0.004, z: 0.002 }
+            },
+            { 
+                color: 0xd97706,  // Light orange-brown
+                opacity: 0.19,
+                scale: 0.70,
+                rotationSpeed: { x: 0.005, y: -0.004, z: -0.002 }
+            }
+        ],
         audioLevel: 0.45,
         audioFrequency: 0.5,
-        rotationSpeed: { x: 0, y: 0 },
         timeSpeed: 0.02,
         pulsate: false,
-        glowIntensity: 0.85,
         description: 'Processing...'
     },
     speaking: {
-        colors: {
-            color1: 0xFA7250,  // Orange
-            color2: 0xFF1893,  // Pink
-            color3: 0xA78AFF   // Purple
-        },
+        layers: [
+            { 
+                color: 0xf093fb,  // Soft pink
+                opacity: 0.30,
+                scale: 1.0,
+                rotationSpeed: { x: 0.004, y: 0.005, z: 0 }
+            },
+            { 
+                color: 0xf5576c,  // Medium pink-red
+                opacity: 0.24,
+                scale: 0.85,
+                rotationSpeed: { x: -0.005, y: 0.006, z: 0.003 }
+            },
+            { 
+                color: 0xFF1893,  // Bright pink
+                opacity: 0.22,
+                scale: 0.70,
+                rotationSpeed: { x: 0.006, y: -0.005, z: -0.002 }
+            }
+        ],
         audioLevel: 0.8,
         audioFrequency: 0.9,
-        rotationSpeed: { x: 0, y: 0 },
         timeSpeed: 0.027,
         pulsate: true,
-        pulsateMode: 'cadence',  // React to actual TTS audio
+        pulsateMode: 'cadence',
         pulsateMin: 0.05,
         pulsateMax: 0.22,
-        glowIntensity: 1.0,
         description: 'Speaking...'
     }
 };
 
-// Shader code for the reactive orb
+// Shader code for layered spheres with distortion
 const vertexShader = `
     varying vec3 vNormal;
     varying vec3 vPosition;
@@ -90,9 +142,9 @@ const vertexShader = `
     
     uniform float time;
     uniform float audioLevel;
-    uniform float audioFrequency;
+    uniform float layerOffset;
     
-    // Noise function for organic movement
+    // Simple noise function for organic distortion
     vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
     vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
     vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
@@ -162,25 +214,26 @@ const vertexShader = `
         vUv = uv;
         vNormal = normalize(normalMatrix * normal);
         
-        // Create smooth, wave-like displacement (Siri style)
         vec3 pos = position;
         
-        // Flowing wave patterns with audio reactivity
-        float wave1 = sin(pos.y * 3.0 + time * 2.0) * cos(pos.x * 2.5 - time * 1.5);
-        float wave2 = sin(pos.x * 4.0 - time * 2.5) * cos(pos.z * 3.0 + time * 1.8);
-        float wave3 = sin(pos.z * 3.5 + time * 2.2) * cos(pos.y * 2.8 - time * 1.6);
+        // Wave distortion - flowing patterns
+        float wave1 = sin(pos.y * 2.5 + time * 1.5 + layerOffset) * cos(pos.x * 2.0 - time * 1.2);
+        float wave2 = sin(pos.x * 3.0 - time * 1.8 + layerOffset) * cos(pos.z * 2.5 + time * 1.5);
+        float wave3 = sin(pos.z * 2.8 + time * 1.6 + layerOffset) * cos(pos.y * 2.3 - time * 1.3);
         
-        // Subtle noise for organic feel
-        float noise = snoise(pos * 1.5 + time * 0.5) * 0.3;
+        // Noise-based organic distortion
+        float noise1 = snoise(pos * 1.2 + time * 0.3 + layerOffset);
+        float noise2 = snoise(pos * 2.0 - time * 0.2 + layerOffset * 0.5);
         
-        // Combine waves - very subtle for smooth appearance
-        float waveDisplacement = (wave1 + wave2 + wave3) * 0.012 + noise * 0.008;
-        waveDisplacement *= (0.5 + audioLevel * 1.5);
+        // Combine distortions - reduced intensity
+        float distortion = (wave1 + wave2 + wave3) * 0.001;
+        distortion += (noise1 * 0.008 + noise2 * 0.001);
         
-        // Audio-reactive ripples
-        float ripple = sin(length(pos.xy) * 8.0 - time * 4.0) * audioFrequency * 0.015;
+        // Audio reactivity
+        distortion *= (0.3 + audioLevel * 0.6);
         
-        pos = pos + normal * (waveDisplacement + ripple);
+        // Apply distortion along normal
+        pos = pos + normal * distortion;
         
         vPosition = pos;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -192,151 +245,21 @@ const fragmentShader = `
     varying vec3 vPosition;
     varying vec2 vUv;
     
+    uniform vec3 sphereColor;
+    uniform float opacity;
     uniform float time;
-    uniform float audioLevel;
-    uniform float audioFrequency;
-    uniform vec3 color1;
-    uniform vec3 color2;
-    uniform vec3 color3;
-    uniform float glowIntensity;
-    
-    // Noise function for galaxy patterns
-    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-    vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-    vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
-    vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-    
-    float snoise(vec3 v) {
-        const vec2 C = vec2(1.0/6.0, 1.0/3.0);
-        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-        
-        vec3 i  = floor(v + dot(v, C.yyy));
-        vec3 x0 = v - i + dot(i, C.xxx);
-        
-        vec3 g = step(x0.yzx, x0.xyz);
-        vec3 l = 1.0 - g;
-        vec3 i1 = min(g.xyz, l.zxy);
-        vec3 i2 = max(g.xyz, l.zxy);
-        
-        vec3 x1 = x0 - i1 + C.xxx;
-        vec3 x2 = x0 - i2 + C.yyy;
-        vec3 x3 = x0 - D.yyy;
-        
-        i = mod289(i);
-        vec4 p = permute(permute(permute(
-            i.z + vec4(0.0, i1.z, i2.z, 1.0))
-            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
-            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
-        
-        float n_ = 0.142857142857;
-        vec3 ns = n_ * D.wyz - D.xzx;
-        
-        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-        
-        vec4 x_ = floor(j * ns.z);
-        vec4 y_ = floor(j - 7.0 * x_);
-        
-        vec4 x = x_ *ns.x + ns.yyyy;
-        vec4 y = y_ *ns.x + ns.yyyy;
-        vec4 h = 1.0 - abs(x) - abs(y);
-        
-        vec4 b0 = vec4(x.xy, y.xy);
-        vec4 b1 = vec4(x.zw, y.zw);
-        
-        vec4 s0 = floor(b0)*2.0 + 1.0;
-        vec4 s1 = floor(b1)*2.0 + 1.0;
-        vec4 sh = -step(h, vec4(0.0));
-        
-        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
-        vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
-        
-        vec3 p0 = vec3(a0.xy, h.x);
-        vec3 p1 = vec3(a0.zw, h.y);
-        vec3 p2 = vec3(a1.xy, h.z);
-        vec3 p3 = vec3(a1.zw, h.w);
-        
-        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
-        p0 *= norm.x;
-        p1 *= norm.y;
-        p2 *= norm.z;
-        p3 *= norm.w;
-        
-        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
-        m = m * m;
-        return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
-    }
-    
-    // Hash function for stars
-    float hash(vec3 p) {
-        p = fract(p * 0.3183099 + 0.1);
-        p *= 17.0;
-        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-    }
     
     void main() {
-        // Fresnel effect for glowing edges
-        vec3 viewDirection = normalize(cameraPosition - vPosition);
-        float fresnel = pow(1.0 - abs(dot(viewDirection, vNormal)), 2.5);
+        // Simple color with subtle animation
+        vec3 color = sphereColor;
         
-        // Create flowing wave patterns (Siri style)
-        vec3 wavePos = vPosition * 1.5;
+        // Add subtle brightness variation based on position
+        float brightness = 1.0 + sin(vPosition.x * 3.0 + time) * 0.1;
+        brightness += sin(vPosition.y * 2.5 - time * 0.8) * 0.1;
         
-        // Multiple wave layers with different frequencies
-        float wave1 = sin(wavePos.y * 4.0 + time * 2.0) * cos(wavePos.x * 3.0 - time * 1.5);
-        float wave2 = sin(wavePos.x * 5.0 - time * 2.5) * cos(wavePos.z * 4.5 + time * 2.0);
-        float wave3 = sin(wavePos.z * 3.5 + time * 3.0) * cos(wavePos.y * 4.0 - time * 2.2);
-        float wave4 = sin(length(wavePos.xy) * 6.0 - time * 3.5) * 0.5;
+        color *= brightness;
         
-        // Audio-reactive wave intensity
-        float wavePattern = (wave1 + wave2 + wave3 + wave4) * 0.25;
-        wavePattern = wavePattern * 0.5 + 0.5;
-        wavePattern = pow(wavePattern, 1.5) * (0.4 + audioLevel * 1.2);
-        
-        // Create flowing gradient streaks (more subtle, non-linear)
-        float streak1 = sin(wavePos.y * 3.0 + wavePos.x * 4.0 + time * 3.0) * 0.5 + 0.5;
-        float streak2 = sin(wavePos.x * 5.0 - wavePos.z * 3.5 - time * 2.5) * 0.5 + 0.5;
-        float streaks = (streak1 + streak2) * 0.5;
-        streaks = pow(streaks, 2.0) * audioFrequency * 0.5;
-        
-        // Radial gradient from center
-        float centerDist = length(vPosition);
-        float radialGlow = 1.0 - smoothstep(0.0, 1.2, centerDist);
-        radialGlow = pow(radialGlow, 1.8);
-        
-        // Color mixing with smooth transitions
-        vec3 baseColor = mix(color1, color2, wavePattern);
-        baseColor = mix(baseColor, color3, streaks);
-        
-        // Add wave-based color shifts
-        float colorPhase = sin(time * 1.5 + wavePattern * 3.14159) * 0.5 + 0.5;
-        vec3 shiftedColor = mix(color2, color3, colorPhase);
-        baseColor = mix(baseColor, shiftedColor, wavePattern * 0.4);
-        
-        // Build final color with vibrant glow
-        vec3 finalColor = baseColor * (0.8 + wavePattern * 0.6) * glowIntensity;
-        
-        // Add radial glow from center
-        finalColor += mix(color2, color3, 0.5) * radialGlow * 0.8 * glowIntensity * (1.0 + audioLevel * 0.5);
-        
-        // Strong edge glow (Siri signature)
-        float edgeGlow = pow(fresnel, 2.0);
-        finalColor += color3 * edgeGlow * 1.2 * glowIntensity;
-        
-        // Soft outer bloom
-        float bloom = pow(fresnel, 1.0) * 0.6;
-        finalColor += mix(color1, color2, 0.5) * bloom * glowIntensity;
-        
-        // Audio-reactive brightness pulses
-        float pulse = sin(time * 4.0) * 0.5 + 0.5;
-        finalColor += color2 * pulse * audioLevel * 0.3 * glowIntensity;
-        
-        // Add extra brightness for active states
-        finalColor *= (1.0 + audioFrequency * 0.4);
-        
-        // Smooth alpha with depth
-        float alpha = 0.6;
-        
-        gl_FragColor = vec4(finalColor, alpha);
+        gl_FragColor = vec4(color, opacity);
     }
 `;
 
@@ -359,35 +282,51 @@ function init() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     
-    // Create the Siri-inspired orb with custom shaders
-    const geometry = new THREE.SphereGeometry(1, 128, 128);
-    const material = new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        uniforms: {
-            time: { value: 0 },
-            audioLevel: { value: 0 },
-            audioFrequency: { value: 0 },
-            color1: { value: new THREE.Color(0x667eea) }, // Soft purple
-            color2: { value: new THREE.Color(0x764ba2) }, // Medium purple
-            color3: { value: new THREE.Color(0x9b59b6) }, // Light purple
-            glowIntensity: { value: 0.7 }
-        },
-        transparent: true,
-        side: THREE.DoubleSide
+    // Create layered concentric spheres with custom shaders
+    const initialState = states.idle;
+    initialState.layers.forEach((layerConfig, index) => {
+        const geometry = new THREE.SphereGeometry(layerConfig.scale, 80, 80);
+        
+        // Create shader material with distortion
+        const material = new THREE.ShaderMaterial({
+            vertexShader,
+            fragmentShader,
+            uniforms: {
+                time: { value: 0 },
+                audioLevel: { value: 0 },
+                layerOffset: { value: index * 2.0 },  // Offset each layer's distortion pattern
+                sphereColor: { value: new THREE.Color(layerConfig.color) },
+                opacity: { value: layerConfig.opacity }
+            },
+            transparent: true,
+            side: THREE.DoubleSide,
+            blending: THREE.NormalBlending,
+            depthWrite: false
+        });
+        
+        const sphere = new THREE.Mesh(geometry, material);
+        sphere.userData = {
+            baseScale: layerConfig.scale,
+            rotationSpeed: layerConfig.rotationSpeed,
+            layerIndex: index
+        };
+        
+        scene.add(sphere);
+        orbLayers.push(sphere);
     });
     
-    orb = new THREE.Mesh(geometry, material);
-    scene.add(orb);
-    
     // Ambient lighting - soft glow
-    const ambientLight = new THREE.AmbientLight(0x9b59b6, 0.3);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
     scene.add(ambientLight);
     
-    // Point light for elegant illumination
-    const pointLight = new THREE.PointLight(0x667eea, 0.5, 100);
-    pointLight.position.set(5, 5, 5);
-    scene.add(pointLight);
+    // Point lights for depth
+    const pointLight1 = new THREE.PointLight(0x667eea, 0.6, 100);
+    pointLight1.position.set(5, 5, 5);
+    scene.add(pointLight1);
+    
+    const pointLight2 = new THREE.PointLight(0x764ba2, 0.4, 100);
+    pointLight2.position.set(-5, -5, 5);
+    scene.add(pointLight2);
     
     // Handle window resize
     window.addEventListener('resize', onWindowResize);
@@ -435,11 +374,19 @@ function setState(stateName) {
         }
     }
     
-    // Smoothly transition colors and glow intensity
-    orb.material.uniforms.color1.value.setHex(state.colors.color1);
-    orb.material.uniforms.color2.value.setHex(state.colors.color2);
-    orb.material.uniforms.color3.value.setHex(state.colors.color3);
-    orb.material.uniforms.glowIntensity.value = state.glowIntensity;
+    // Smoothly transition each layer's colors, opacity, and rotation
+    orbLayers.forEach((layer, index) => {
+        const layerConfig = state.layers[index];
+        if (layerConfig) {
+            // Update shader uniforms
+            layer.material.uniforms.sphereColor.value.setHex(layerConfig.color);
+            layer.material.uniforms.opacity.value = layerConfig.opacity;
+            
+            // Update rotation speed
+            layer.userData.rotationSpeed = layerConfig.rotationSpeed;
+            layer.userData.baseScale = layerConfig.scale;
+        }
+    });
 }
 
 // Generate realistic voice input simulation for listening demo
@@ -591,13 +538,10 @@ function animate() {
     
     const state = states[currentState];
     
-    // Update time uniform with state-specific speed
-    orb.material.uniforms.time.value += state.timeSpeed;
-    
     let audioLevel = 0;
     let audioFrequency = 0;
     
-    // Update audio uniforms based on mode
+    // Update audio data based on mode
     if (isActive && analyser && dataArray && !manualOverride) {
         // Real audio input mode
         analyser.getByteFrequencyData(dataArray);
@@ -611,17 +555,10 @@ function animate() {
         
         // Get frequency data (focus on mid-range frequencies)
         audioFrequency = dataArray.slice(10, 40).reduce((a, b) => a + b, 0) / 30 / 255;
-        
-        // Smooth transitions
-        orb.material.uniforms.audioLevel.value += (audioLevel - orb.material.uniforms.audioLevel.value) * 0.1;
-        orb.material.uniforms.audioFrequency.value += (audioFrequency - orb.material.uniforms.audioFrequency.value) * 0.1;
     } else {
         // Manual state mode - use predefined values
         audioLevel = state.audioLevel;
         audioFrequency = state.audioFrequency;
-        
-        orb.material.uniforms.audioLevel.value += (audioLevel - orb.material.uniforms.audioLevel.value) * 0.05;
-        orb.material.uniforms.audioFrequency.value += (audioFrequency - orb.material.uniforms.audioFrequency.value) * 0.05;
     }
     
     // Pulsating scale effect for conversation states
@@ -630,8 +567,7 @@ function animate() {
             // LISTENING: React to actual audio input volume or simulate voice
             let volumeScale;
             if (isActive && analyser && dataArray) {
-                // Use real microphone data when available (ignore manual override for listening)
-                // Boost the audio level for more visible reaction
+                // Use real microphone data when available
                 volumeScale = Math.min(1.0, audioLevel * 2.5);
                 
                 // Add extra boost for very quiet sounds to make them visible
@@ -664,18 +600,31 @@ function animate() {
         // Smooth interpolation for natural movement (faster for real audio)
         const smoothing = (isActive && analyser && state.pulsateMode === 'audio-reactive') ? 0.25 : 0.15;
         currentScale += (targetScale - currentScale) * smoothing;
-        orb.scale.set(currentScale, currentScale, currentScale);
         
     } else {
         // Smoothly return to normal scale for non-pulsating states
         targetScale = 1.0;
         currentScale += (targetScale - currentScale) * 0.1;
-        orb.scale.set(currentScale, currentScale, currentScale);
     }
     
-    // Rotate orb with state-specific speed
-    orb.rotation.y += state.rotationSpeed.y;
-    orb.rotation.x += state.rotationSpeed.x;
+    // Update each layer independently
+    orbLayers.forEach((layer, index) => {
+        const layerConfig = state.layers[index];
+        if (layerConfig) {
+            // Update shader uniforms
+            layer.material.uniforms.time.value += state.timeSpeed;
+            layer.material.uniforms.audioLevel.value = audioLevel;
+            
+            // Apply individual rotation speeds
+            layer.rotation.x += layer.userData.rotationSpeed.x;
+            layer.rotation.y += layer.userData.rotationSpeed.y;
+            layer.rotation.z += layer.userData.rotationSpeed.z;
+            
+            // Apply pulsating scale
+            const layerScale = layer.userData.baseScale * currentScale;
+            layer.scale.set(layerScale, layerScale, layerScale);
+        }
+    });
     
     renderer.render(scene, camera);
 }
