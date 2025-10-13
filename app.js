@@ -282,6 +282,18 @@ const fragmentShader = `
         vec3 viewDirection = normalize(cameraPosition - vPosition);
         float fresnel = pow(1.0 - abs(dot(viewDirection, normalize(vNormal))), 2.0);
         
+        // Holographic rainbow effect based on surface normal and view angle
+        vec3 normalWorld = normalize(vNormal);
+        
+        // Create rainbow gradient based on normal direction and position
+        float rainbowShift = normalWorld.x * 0.5 + normalWorld.y * 0.2 + normalWorld.z * 0.1;
+        rainbowShift += sin(vPosition.x * 5.0 + time * 0.5) * 0.01;
+        rainbowShift += cos(vPosition.y * 4.0 - time * 0.3) * 0.01;
+        rainbowShift = fract(rainbowShift);
+        
+        // Generate holographic rainbow colors
+        vec3 rainbow = hsv2rgb(vec3(rainbowShift, 0.8, 1.0));
+        
         // Convert base color to HSV
         vec3 hsv = rgb2hsv(sphereColor);
         
@@ -304,12 +316,20 @@ const fragmentShader = `
         // Mix channels for chromatic aberration effect
         vec3 color = vec3(colorR.r, colorG.g, colorB.b);
         
+        // Blend in holographic rainbow effect, stronger at edges (fresnel)
+        float holographicIntensity = fresnel * 0.6 + 0.2; // 0.2 to 0.8 range
+        color = mix(color, rainbow, holographicIntensity * 0.3);
+        
         // Add edge emphasis where aberration is strongest
         color += fresnel * chromaticAberration * 0.3;
         
         // Add subtle brightness variation based on position
         float brightness = 1.0 + sin(vPosition.x * 3.0 + time) * 0.1;
         brightness += sin(vPosition.y * 2.5 - time * 0.8) * 0.1;
+        
+        // Add extra shimmer for holographic effect
+        float shimmer = sin(vPosition.x * 8.0 + vPosition.y * 6.0 + time * 2.0) * 0.15 + 0.85;
+        brightness *= shimmer;
         
         color *= brightness;
         
