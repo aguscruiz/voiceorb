@@ -80,19 +80,19 @@ const states = {
     thinking: {
         layers: [
             { 
-                color: 0xFF5601,  // Soft orange
+                color: 0xF45202,  // Soft orange
                 opacity: 0.2,
                 scale: 0.85,
                 rotationSpeed: { x: 0.003, y: 0.003, z: 0 }
             },
             { 
-                color: 0xFF5601,  // Medium orange
+                color: 0xF45202,  // Medium orange
                 opacity: 0.2,
                 scale: 0.72,
                 rotationSpeed: { x: -0.004, y: 0.004, z: 0.002 }
             },
             { 
-                color: 0xFF5601,  // Light orange-brown
+                color: 0xF45202,  // Light orange-brown
                 opacity: 0.4,
                 scale: 0.60,
                 rotationSpeed: { x: 0.005, y: -0.004, z: -0.002 }
