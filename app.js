@@ -43,6 +43,7 @@ const states = {
         audioFrequency: 0.2,
         timeSpeed: 0.015,
         pulsate: false,
+        chromaticAberration: 0.5,
         description: 'Calm and ready'
     },
     listening: {
@@ -73,6 +74,7 @@ const states = {
         pulsateMode: 'audio-reactive',
         pulsateMin: 0.02,
         pulsateMax: 0.25,
+        chromaticAberration: 1.2,
         description: 'Actively listening'
     },
     thinking: {
@@ -103,6 +105,7 @@ const states = {
         pulsateMode: 'thinking',
         pulsateMin: 0.0,
         pulsateMax: 0.15,
+        chromaticAberration: 0.8,
         description: 'Processing...'
     },
     speaking: {
@@ -133,6 +136,7 @@ const states = {
         pulsateMode: 'cadence',
         pulsateMin: 0.05,
         pulsateMax: 0.22,
+        chromaticAberration: 1.5,
         description: 'Speaking...'
     }
 };
@@ -251,10 +255,54 @@ const fragmentShader = `
     uniform vec3 sphereColor;
     uniform float opacity;
     uniform float time;
+    uniform float chromaticAberration;
+    
+    // RGB to HSV conversion
+    vec3 rgb2hsv(vec3 c) {
+        vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+        vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+        vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+        float d = q.x - min(q.w, q.y);
+        float e = 1.0e-10;
+        return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+    }
+    
+    // HSV to RGB conversion
+    vec3 hsv2rgb(vec3 c) {
+        vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+        vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+        return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+    }
     
     void main() {
-        // Simple color with subtle animation
-        vec3 color = sphereColor;
+        // Calculate fresnel-like effect based on view angle
+        vec3 viewDirection = normalize(cameraPosition - vPosition);
+        float fresnel = pow(1.0 - abs(dot(viewDirection, normalize(vNormal))), 2.0);
+        
+        // Convert base color to HSV
+        vec3 hsv = rgb2hsv(sphereColor);
+        
+        // Create chromatic aberration by shifting hue based on position
+        float aberrationAmount = chromaticAberration * fresnel;
+        
+        // Shift red channel
+        vec3 hsvR = hsv;
+        hsvR.x = fract(hsv.x + aberrationAmount * 0.15);
+        vec3 colorR = hsv2rgb(hsvR);
+        
+        // Keep green as base
+        vec3 colorG = sphereColor;
+        
+        // Shift blue channel opposite direction
+        vec3 hsvB = hsv;
+        hsvB.x = fract(hsv.x - aberrationAmount * 0.15);
+        vec3 colorB = hsv2rgb(hsvB);
+        
+        // Mix channels for chromatic aberration effect
+        vec3 color = vec3(colorR.r, colorG.g, colorB.b);
+        
+        // Add edge emphasis where aberration is strongest
+        color += fresnel * chromaticAberration * 0.3;
         
         // Add subtle brightness variation based on position
         float brightness = 1.0 + sin(vPosition.x * 3.0 + time) * 0.1;
@@ -299,7 +347,9 @@ function init() {
                 audioLevel: { value: 0 },
                 layerOffset: { value: index * 2.0 },  // Offset each layer's distortion pattern
                 sphereColor: { value: new THREE.Color(layerConfig.color) },
-                opacity: { value: layerConfig.opacity }
+                opacity: { value: layerConfig.opacity },
+                chromaticAberration: { value: initialState.chromaticAberration || 0.1 },
+                cameraPosition: { value: camera.position }
             },
             transparent: true,
             side: THREE.DoubleSide,
@@ -626,6 +676,14 @@ function animate() {
             // Update shader uniforms
             layer.material.uniforms.time.value += state.timeSpeed;
             layer.material.uniforms.audioLevel.value = audioLevel;
+            
+            // Update chromatic aberration - can be audio-reactive
+            let aberrationValue = state.chromaticAberration || 0.1;
+            if (isActive && analyser && dataArray) {
+                // Add subtle audio reactivity to chromatic aberration
+                aberrationValue += audioLevel * 0.3;
+            }
+            layer.material.uniforms.chromaticAberration.value = aberrationValue;
             
             // Apply individual rotation speeds
             layer.rotation.x += layer.userData.rotationSpeed.x;
