@@ -318,7 +318,7 @@ const fragmentShader = `
         
         // Blend in holographic rainbow effect, stronger at edges (fresnel)
         float holographicIntensity = fresnel * 0.6 + 0.2; // 0.2 to 0.8 range
-        color = mix(color, rainbow, holographicIntensity * 0.3);
+        color = mix(color, rainbow, holographicIntensity * 0.2);
         
         // Add edge emphasis where aberration is strongest
         color += fresnel * chromaticAberration * 0.3;
