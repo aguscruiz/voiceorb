@@ -80,26 +80,29 @@ const states = {
             { 
                 color: 0xfbbf24,  // Soft amber
                 opacity: 0.26,
-                scale: 1.0,
+                scale: 0.85,
                 rotationSpeed: { x: 0.003, y: 0.003, z: 0 }
             },
             { 
                 color: 0xf59e0b,  // Medium orange
                 opacity: 0.21,
-                scale: 0.85,
+                scale: 0.72,
                 rotationSpeed: { x: -0.004, y: 0.004, z: 0.002 }
             },
             { 
                 color: 0xd97706,  // Light orange-brown
                 opacity: 0.19,
-                scale: 0.70,
+                scale: 0.60,
                 rotationSpeed: { x: 0.005, y: -0.004, z: -0.002 }
             }
         ],
         audioLevel: 0.45,
         audioFrequency: 0.5,
         timeSpeed: 0.02,
-        pulsate: false,
+        pulsate: true,
+        pulsateMode: 'thinking',
+        pulsateMin: 0.0,
+        pulsateMax: 0.15,
         description: 'Processing...'
     },
     speaking: {
@@ -581,6 +584,15 @@ function animate() {
             
             // Map volume to scale range
             targetScale = 1.0 + state.pulsateMin + (volumeScale * (state.pulsateMax - state.pulsateMin));
+            
+        } else if (state.pulsateMode === 'thinking') {
+            // THINKING: Gentle rhythmic pulsation
+            const time = Date.now() * 0.001;
+            // Smooth sine wave for breathing effect
+            const thinkingPulse = (Math.sin(time * 1.5) + 1.0) / 2.0; // 0 to 1
+            
+            // Map to scale range
+            targetScale = 1.0 + state.pulsateMin + (thinkingPulse * (state.pulsateMax - state.pulsateMin));
             
         } else if (state.pulsateMode === 'cadence') {
             // SPEAKING: Use real TTS audio level or simulate
