@@ -21,19 +21,19 @@ const states = {
     idle: {
         layers: [
             { 
-                color: 0x667eea,  // Soft purple
+                color: 0xAAAAAD,  // Light gray
                 opacity: 0.25,
                 scale: 1.0,
                 rotationSpeed: { x: 0.001, y: 0.002, z: 0 }
             },
             { 
-                color: 0x764ba2,  // Medium purple
+                color: 0x78787C,  // Medium gray
                 opacity: 0.20,
                 scale: 0.85,
                 rotationSpeed: { x: -0.002, y: 0.003, z: 0.001 }
             },
             { 
-                color: 0x5B67E8,  // Light blue-purple
+                color: 0x525256,  // Light gray
                 opacity: 0.18,
                 scale: 0.70,
                 rotationSpeed: { x: 0.003, y: -0.002, z: -0.001 }
@@ -48,19 +48,19 @@ const states = {
     listening: {
         layers: [
             { 
-                color: 0x4ade80,  // Soft green
+                color: 0x96A5F1,  // Soft blue
                 opacity: 0.28,
                 scale: 1.0,
                 rotationSpeed: { x: 0.002, y: 0.004, z: 0 }
             },
             { 
-                color: 0x16a34a,  // Medium green
+                color: 0x5B67E8,  // Medium blue
                 opacity: 0.22,
                 scale: 0.85,
                 rotationSpeed: { x: -0.003, y: 0.005, z: 0.002 }
             },
             { 
-                color: 0x22c55e,  // Light green
+                color: 0x3A2ECD,  // Light blue
                 opacity: 0.20,
                 scale: 0.70,
                 rotationSpeed: { x: 0.004, y: -0.003, z: -0.001 }
@@ -105,7 +105,7 @@ const states = {
     speaking: {
         layers: [
             { 
-                color: 0xf093fb,  // Soft pink
+                color: 0xFF75AC,  // Soft pink
                 opacity: 0.30,
                 scale: 1.0,
                 rotationSpeed: { x: 0.004, y: 0.005, z: 0 }
@@ -226,8 +226,8 @@ const vertexShader = `
         float noise2 = snoise(pos * 2.0 - time * 0.2 + layerOffset * 0.5);
         
         // Combine distortions - reduced intensity
-        float distortion = (wave1 + wave2 + wave3) * 0.001;
-        distortion += (noise1 * 0.008 + noise2 * 0.001);
+        float distortion = (wave1 + wave2 + wave3) * 0.002;
+        distortion += (noise1 * 0.008 + noise2 * 0.002);
         
         // Audio reactivity
         distortion *= (0.3 + audioLevel * 0.6);
