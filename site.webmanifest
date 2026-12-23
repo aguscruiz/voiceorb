@@ -1,0 +1,22 @@
+{
+  "name": "AI Voice Orb",
+  "short_name": "Voice Orb",
+  "description": "Interactive 3D audio-reactive AI voice orb built with Three.js and custom GLSL shaders.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1c1c1c",
+  "theme_color": "#1c1c1c",
+  "icons": [
+    {
+      "src": "assets/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

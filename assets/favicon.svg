@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8747F7" stop-opacity="0.35"/>
+      <stop offset="65%" stop-color="#434FCF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#1c1c1c" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="outerOrb" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FF1893" stop-opacity="0.28"/>
+      <stop offset="45%" stop-color="#8747F7" stop-opacity="0.45"/>
+      <stop offset="82%" stop-color="#434FCF" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.95"/>
+    </radialGradient>
+
+    <radialGradient id="midOrb" cx="62%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#8747F7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#FF1893" stop-opacity="0.72"/>
+    </radialGradient>
+
+    <radialGradient id="innerOrb" cx="45%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="32%" stop-color="#E879F9" stop-opacity="0.7"/>
+      <stop offset="72%" stop-color="#8747F7" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#434FCF" stop-opacity="0.85"/>
+    </radialGradient>
+
+    <linearGradient id="rimHighlight" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#C084FC" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#FF1893" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle dark circular badge for contrast across light & dark browser tabs -->
+  <rect width="512" height="512" rx="112" fill="#1c1c1c"/>
+  <circle cx="256" cy="256" r="230" fill="url(#bgGlow)"/>
+
+  <!-- Outer concentric orb layer -->
+  <circle cx="256" cy="256" r="184" fill="url(#outerOrb)"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#rimHighlight)" stroke-width="6" opacity="0.85"/>
+
+  <!-- Middle concentric orb layer -->
+  <circle cx="256" cy="256" r="144" fill="url(#midOrb)"/>
+
+  <!-- Inner core orb layer -->
+  <circle cx="256" cy="256" r="102" fill="url(#innerOrb)"/>
+
+  <!-- Specular holographic highlight -->
+  <ellipse cx="212" cy="198" rx="44" ry="26" transform="rotate(-28 212 198)" fill="#FFFFFF" opacity="0.35"/>
+</svg>
