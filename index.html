@@ -7,77 +7,99 @@
     <meta name="description" content="Interactive 3D audio-reactive AI voice orb built with Three.js, custom GLSL shaders, Web Audio API, and Web Speech synthesis.">
     <meta name="author" content="Agustín Cruz (https://aguscruiz.com)">
     <meta name="creator" content="https://aguscruiz.com">
-    <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0d12">
     <link rel="author" href="https://aguscruiz.com">
 
     <!-- Favicons & App Icons -->
-    <link rel="icon" href="favicon.ico" sizes="any">
-    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="manifest" href="site.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website">
+    <meta property="og:url" content="https://voiceorb.vercel.app/">
     <meta property="og:title" content="AI Voice Orb - Interactive 3D Audio-Reactive Interface">
     <meta property="og:description" content="Interactive 3D audio-reactive AI voice orb built with Three.js, custom GLSL shaders, Web Audio API, and Web Speech synthesis.">
-    <meta property="og:image" content="assets/og-image.png">
+    <meta property="og:image" content="https://voiceorb.vercel.app/assets/og-image.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="AI Voice Orb — glowing 3D holographic orb with Idle, Listening, Thinking, and Speaking states">
+    <meta property="og:image:alt" content="AI Voice Orb: a pink liquid orb inside two glass shells, with sound rings around it, in the Speaking state">
+    <meta property="og:video" content="https://voiceorb.vercel.app/assets/og-video.mp4">
+    <meta property="og:video:secure_url" content="https://voiceorb.vercel.app/assets/og-video.mp4">
+    <meta property="og:video:type" content="video/mp4">
+    <meta property="og:video:width" content="1200">
+    <meta property="og:video:height" content="630">
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AI Voice Orb - Interactive 3D Audio-Reactive Interface">
     <meta name="twitter:description" content="Interactive 3D audio-reactive AI voice orb built with Three.js, custom GLSL shaders, Web Audio API, and Web Speech synthesis.">
-    <meta name="twitter:image" content="assets/og-image.png">
-    <meta name="twitter:image:alt" content="AI Voice Orb — glowing 3D holographic orb with Idle, Listening, Thinking, and Speaking states">
+    <meta name="twitter:image" content="https://voiceorb.vercel.app/assets/og-image.png">
+    <meta name="twitter:image:alt" content="AI Voice Orb: a pink liquid orb inside two glass shells, with sound rings around it, in the Speaking state">
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="preload" href="/assets/fonts/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/src/style.css">
+    <script>
+        // Apply the saved theme before first paint
+        try {
+            if (localStorage.getItem('voiceOrb-theme') === 'light') document.documentElement.dataset.theme = 'light';
+        } catch (e) {}
+    </script>
 </head>
 <body>
-    <!-- Theme Toggle -->
-    <div id="themeToggle" class="theme-toggle">
-        <button id="themeBtn" class="theme-btn" aria-label="Toggle theme">
-            <span class="sun-icon">☀️</span>
-            <span class="moon-icon">🌙</span>
-        </button>
-    </div>
-    
-    <div id="container">
-        <canvas id="canvas"></canvas>
-        <div id="controls">
-            <button id="startBtn">Start Voice Mode</button>
-            <div id="status">Click to enable microphone</div>
-            
-            <div id="stateControls">
-                <div class="state-buttons">
-                    <button class="state-btn active" data-state="idle">
-                        <span class="icon">🔇</span>
-                        <span>Muted</span>
-                    </button>
-                    <button class="state-btn" data-state="listening">
-                        <span class="icon">👂</span>
-                        <span>Listening</span>
-                    </button>
-                    <button class="state-btn" data-state="thinking">
-                        <span class="icon">🤔</span>
-                        <span>Thinking</span>
-                    </button>
-                    <button class="state-btn" data-state="speaking">
-                        <span class="icon">💬</span>
-                        <span>Speaking</span>
-                    </button>
-                </div>
+    <h1 class="visually-hidden">AI Voice Orb</h1>
+    <canvas id="canvas" aria-hidden="true"></canvas>
+
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="Switch to light theme">
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <mask id="moonMask">
+                <rect width="24" height="24" fill="#fff"/>
+                <circle class="theme-bite" cx="17" cy="7" r="7.5" fill="#000"/>
+            </mask>
+            <circle class="theme-disc" cx="12" cy="12" r="9" mask="url(#moonMask)"/>
+            <path class="theme-rays" d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+    </button>
+
+    <main id="controls">
+        <p id="status" role="status">Calm and ready</p>
+
+        <div class="dock">
+            <div class="states" role="group" aria-label="Orb state">
+                <span class="states-thumb" aria-hidden="true"></span>
+                <button class="state-btn" type="button" data-state="idle" aria-pressed="true">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M18.89 13.23A7.12 7.12 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5M15 9.34V5a3 3 0 0 0-5.68-1.33M9 9v3a3 3 0 0 0 5.12 2.12M12 19v3"/></svg>
+                    <span>Muted</span>
+                </button>
+                <button class="state-btn" type="button" data-state="listening" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg>
+                    <span>Listening</span>
+                </button>
+                <button class="state-btn" type="button" data-state="thinking" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85M3.659 17.516A10 10 0 0 1 13.74 2.152"/></svg>
+                    <span>Thinking</span>
+                </button>
+                <button class="state-btn" type="button" data-state="speaking" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>
+                    <span>Speaking</span>
+                </button>
             </div>
+
+            <button id="startBtn" type="button">
+                <span class="start-glyph" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+                    <span class="meter"><i></i><i></i><i></i><i></i></span>
+                </span>
+                <span id="startLabel">Start voice mode</span>
+            </button>
         </div>
-    </div>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="app.js"></script>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
 </body>
 </html>
 

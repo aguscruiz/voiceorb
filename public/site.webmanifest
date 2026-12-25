@@ -4,8 +4,8 @@
   "description": "Interactive 3D audio-reactive AI voice orb built with Three.js and custom GLSL shaders.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#1c1c1c",
-  "theme_color": "#1c1c1c",
+  "background_color": "#0d0d12",
+  "theme_color": "#0d0d12",
   "icons": [
     {
       "src": "assets/android-chrome-192x192.png",

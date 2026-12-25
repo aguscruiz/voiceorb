@@ -1,0 +1,420 @@
+@font-face {
+    font-family: 'Host Grotesk';
+    src: url('/assets/fonts/host-grotesk-latin.woff2') format('woff2');
+    font-weight: 300 800;
+    font-display: swap;
+}
+
+/* Registered so the accent can transition when the state changes */
+@property --accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #9aa0c4;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    color-scheme: dark;
+
+    --bg: #0d0d12;
+    --ink: #f3f2f8;
+    --ink-muted: #a5a4b4;
+    --dock: #1a1a22;
+    --dock-line: rgba(255, 255, 255, 0.07);
+    --thumb: #2d2d39;
+    --thumb-line: rgba(255, 255, 255, 0.09);
+    --hover: rgba(255, 255, 255, 0.05);
+    --shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    --thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+
+    --accent-idle: #9aa0c4;
+    --accent-listening: #7fa2ff;
+    --accent-thinking: #b594ff;
+    --accent-speaking: #ff70b8;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+    --accent: var(--accent-idle);
+    --state-index: 0;
+
+    background: var(--bg);
+    transition: --accent 400ms ease, background-color 300ms ease;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #f5f5f9;
+    --ink: #17161f;
+    --ink-muted: #5f5e6e;
+    --dock: #e8e8ef;
+    --dock-line: rgba(23, 22, 31, 0.05);
+    --thumb: #ffffff;
+    --thumb-line: rgba(23, 22, 31, 0.05);
+    --hover: rgba(23, 22, 31, 0.045);
+    --shadow: 0 12px 28px -12px rgba(38, 34, 74, 0.28);
+    --thumb-shadow: 0 2px 6px rgba(38, 34, 74, 0.14);
+
+    --accent-idle: #5b6190;
+    --accent-listening: #3547d0;
+    --accent-thinking: #7132e3;
+    --accent-speaking: #cf0a72;
+}
+
+:root[data-state="listening"] { --accent: var(--accent-listening); --state-index: 1; }
+:root[data-state="thinking"]  { --accent: var(--accent-thinking);  --state-index: 2; }
+:root[data-state="speaking"]  { --accent: var(--accent-speaking);  --state-index: 3; }
+
+body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: 'Host Grotesk', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+    color: var(--bg);
+    background: var(--accent);
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Theme toggle: one drawing that turns from moon to sun */
+.theme-btn {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    transition: transform 160ms var(--ease-out), color 160ms ease, background-color 160ms ease;
+}
+
+.theme-icon {
+    width: 20px;
+    height: 20px;
+    overflow: visible;
+}
+
+.theme-disc {
+    fill: currentColor;
+}
+
+.theme-rays {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.theme-disc,
+.theme-bite,
+.theme-rays {
+    transform-origin: 12px 12px;
+    transition: transform 280ms var(--ease-out), opacity 180ms ease;
+}
+
+.theme-rays {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.7);
+}
+
+[data-theme="light"] .theme-disc { transform: scale(0.5); }
+[data-theme="light"] .theme-bite { transform: translate(14px, -14px); }
+[data-theme="light"] .theme-rays { opacity: 1; transform: none; }
+
+/* Caption and dock */
+#controls {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 0 16px max(32px, env(safe-area-inset-bottom));
+    pointer-events: none;
+}
+
+#controls button {
+    pointer-events: auto;
+}
+
+#status {
+    display: grid;
+    place-content: center;
+    min-height: 2.6em;
+    max-width: 32ch;
+    font-size: clamp(1.25rem, 0.95rem + 1.1vw, 1.75rem);
+    font-weight: 450;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    text-align: center;
+    text-wrap: balance;
+}
+
+#status .word {
+    transition: color 220ms ease;
+}
+
+/* Only dims once the browser proves it reports word timing */
+#status.timed .word:not(.said) {
+    color: var(--ink-muted);
+}
+
+#status.error {
+    max-width: 44ch;
+    font-size: 1.125rem;
+}
+
+.dock {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.states {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 4px;
+    border-radius: 28px;
+    background: var(--dock);
+    box-shadow: inset 0 0 0 1px var(--dock-line), var(--shadow);
+    transition: background-color 300ms ease;
+}
+
+.states-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: 24px;
+    background: var(--thumb);
+    box-shadow: inset 0 0 0 1px var(--thumb-line), var(--thumb-shadow);
+    transform: translateX(calc(var(--state-index) * 100%));
+    transition: transform 280ms var(--ease-out), background-color 300ms ease;
+}
+
+.state-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 24px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: transform 160ms var(--ease-out), color 200ms ease, background-color 160ms ease;
+}
+
+.state-btn[aria-pressed="true"] {
+    color: var(--ink);
+}
+
+.state-btn .icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.state-btn[aria-pressed="true"] .icon {
+    color: var(--accent);
+}
+
+#startBtn {
+    position: relative; /* paints above the dock shadow when stacked */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 200px;
+    height: 56px;
+    padding: 0 26px 0 22px;
+    border-radius: 28px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    color: var(--bg);
+    background: var(--ink);
+    box-shadow: var(--shadow);
+    transition: transform 160ms var(--ease-out), background-color 240ms ease, color 240ms ease;
+}
+
+#startBtn.active {
+    background: var(--accent);
+}
+
+#startBtn:disabled {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+/* Mic icon and live level meter share one slot */
+.start-glyph {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+}
+
+.start-glyph > * {
+    grid-area: 1 / 1;
+    transition: opacity 180ms ease, transform 220ms var(--ease-out);
+}
+
+.meter {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 20px;
+    opacity: 0;
+    transform: scale(0.8);
+}
+
+.meter i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleY(0.2);
+}
+
+#startBtn.active .icon { opacity: 0; transform: scale(0.8); }
+#startBtn.active .meter { opacity: 1; transform: none; }
+
+.theme-btn:active,
+.state-btn:active,
+#startBtn:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .theme-btn:hover {
+        color: var(--ink);
+        background: var(--hover);
+    }
+
+    .state-btn:hover {
+        color: var(--ink);
+    }
+
+    .state-btn[aria-pressed="false"]:hover {
+        background: var(--hover);
+    }
+
+    #startBtn:not(.active):hover {
+        background: color-mix(in oklab, var(--ink) 88%, var(--accent));
+    }
+}
+
+/* Narrow: primary action moves to the bottom, within thumb reach */
+@media (max-width: 760px) {
+    #controls {
+        gap: 20px;
+        padding-bottom: max(20px, env(safe-area-inset-bottom));
+    }
+
+    .dock {
+        flex-direction: column;
+        width: 100%;
+        max-width: 440px;
+    }
+
+    .state-btn {
+        flex-direction: column;
+        gap: 5px;
+        height: 60px;
+        padding: 0;
+        font-size: 0.8125rem;
+    }
+
+    .state-btn .icon {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* Short landscape screens */
+@media (max-height: 480px) {
+    #controls {
+        gap: 8px;
+        padding-bottom: 16px;
+    }
+
+    #status {
+        min-height: 1.3em;
+        max-width: none;
+        font-size: 1.125rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .states-thumb,
+    .theme-disc,
+    .theme-bite,
+    .theme-rays,
+    .start-glyph > *,
+    .theme-btn,
+    .state-btn,
+    #startBtn {
+        transition-property: opacity, color, background-color;
+    }
+}

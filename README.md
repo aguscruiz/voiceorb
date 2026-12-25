@@ -1,72 +1,45 @@
 # AI Voice Mode - Reactive Orb POC
 
-A proof of concept for an AI conversation mode feedback UI featuring a beautiful 3D orb that reacts to user voice input using Three.js and custom GLSL shaders.
+A proof of concept for AI voice conversation feedback: a 3D orb that reacts to voice, built with Three.js and custom GLSL shaders.
 
-## Features
+## Run it
 
-- **Manual State Controls**: Four distinct visual states (Idle, Listening, Thinking, Speaking)
-- **Text-to-Speech Integration**: Speaking mode produces actual voice output using Web Speech API
-- **Real-Time Audio Reactivity**: Orb reacts to both microphone input and TTS output
-- **Custom Shaders**: Beautiful vertex and fragment shaders creating an organic, pulsating orb
-- **Perlin Noise**: Organic displacement based on simplex noise for natural movement
-- **Dynamic Colors**: Each state has unique color schemes with smooth transitions
-- **Fresnel Effects**: Glowing edges that intensify with voice input
-- **Smooth Animations**: Interpolated audio levels for fluid visual transitions
-- **State-Specific Properties**: Different rotation speeds, animation speeds, and intensities per state
+Needs Node 20.19+ or 22.12+.
 
-## How to Use
+```bash
+npm install
+npm run dev
+```
 
-### Manual State Control
-1. Open `index.html` in a modern web browser
-2. Click any of the state buttons to see different visual modes:
-   - **💤 Idle**: Calm, gentle pulsing with purple colors
-   - **👂 Listening**: Active, green colors - simulates voice input with realistic patterns
-   - **🤔 Thinking**: Processing state with amber/yellow colors
-   - **💬 Speaking**: High energy with pink colors - **features real text-to-speech output!**
+`npm run build` writes the production site to `dist/`, and `npm run preview` serves it locally.
 
-### Voice Mode (Real Audio Input)
-1. Click the "Start Voice Mode" button
-2. Grant microphone permissions when prompted
-3. Speak or make sounds to see the orb react to your voice in real-time!
-4. Click state buttons anytime to override and manually control the visual state
+## States
 
-## Technical Details
+| State | What the orb does |
+| --- | --- |
+| **Muted** | Desaturated and slow |
+| **Listening** | Blue. Sound rings travel towards the orb |
+| **Thinking** | Purple. The core swirls and lights circle the orb |
+| **Speaking** | Pink. Rings travel outwards, and the caption lights up word by word |
 
-### Audio Analysis
-- Uses Web Audio API to capture microphone input
-- FFT analysis with 256 samples
-- Focuses on mid-range frequencies (10-40 bins) for better voice detection
-- Smooth interpolation prevents jarring visual changes
+**Start voice mode** asks for the microphone and drives the Listening state with your real voice. Without it, Listening uses a simulated voice.
 
-### Shaders
-- **Vertex Shader**: Implements simplex noise for organic displacement based on audio levels
-- **Fragment Shader**: Creates dynamic color gradients and fresnel effects
-- Audio data drives both displacement amount and color intensity
+## How it works
 
-### Visual Effects
-- Displacement mapping that reacts to overall audio level
-- Frequency-based color mixing
-- Pulsating animation synchronized with voice amplitude
-- Fresnel glow that intensifies during speech
-- Subtle idle animation when no voice input is detected
-
-## Browser Requirements
-
-- Modern browser with WebGL support
-- Microphone access
-- Web Audio API support (Chrome, Firefox, Safari, Edge)
+- **Layers**: two glass shells around a liquid core. Simplex noise displaces each surface, and normals are rebuilt so highlights follow the shape.
+- **Sound rings**: the last two seconds of audio level are stored in a small texture. Each ring reads a different moment, so the voice visibly travels.
+- **Microphone**: Web Audio API, 512-sample FFT, averaged into one level.
+- **Speech**: Web Speech API. It gives no audio stream, so the level is estimated from its word timing events.
+- **Reduced motion**: `prefers-reduced-motion` calms the orb and removes UI movement.
 
 ## Customization
 
-You can easily customize the colors by modifying the `color1`, `color2`, and `color3` uniforms in `app.js`:
+Every state is one entry in `states` at the top of `src/main.js`: colours, shell sizes, distortion, speed, glow and rings. UI colours are CSS variables at the top of `src/style.css`.
 
-```javascript
-color1: { value: new THREE.Color(0x667eea) }, // Purple
-color2: { value: new THREE.Color(0x764ba2) }, // Deep purple
-color3: { value: new THREE.Color(0xf093fb) }  // Pink
-```
+## Browser requirements
+
+A modern browser with WebGL. Voice mode needs microphone access, and Speaking needs Web Speech support.
 
 ## License
 
-MIT License - Feel free to use this in your projects!
-
+MIT License - Feel free to use this in your projects! The Host Grotesk font is under the SIL Open Font License (`public/assets/fonts/OFL.txt`).
